@@ -1,0 +1,540 @@
+:root {
+  --font-arcade: 'Press Start 2P', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-pixel: 'Pixelify Sans', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --bg-deep: #0b0820;
+  --panel-bg: #171236;
+  --panel-surface: #221b4d;
+  --border-dark: #070514;
+  --border-light: #6d59b8;
+  --pink: #ff4d8d;
+  --pink-dark: #b8235a;
+  --cyan: #4deeea;
+  --cyan-dark: #1f8a94;
+  --gold: #ffd166;
+  --text-main: #f8f4ff;
+  --text-muted: #c7bce8;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-deep);
+  color: var(--text-main);
+  font-family: var(--font-pixel);
+  -webkit-font-smoothing: antialiased;
+}
+
+.app-shell {
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.pixel-scene-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  cursor: pointer;
+}
+
+/* Botón principal en la parte superior del cielo para no tapar a la motoquera ni la ciudad */
+.landing-hud {
+  position: fixed;
+  top: clamp(2.2rem, 10vh, 5rem);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  pointer-events: none;
+}
+
+.landing-hud .pixel-btn {
+  pointer-events: auto;
+}
+
+/* Botones pixel art con bordes escalonados */
+.pixel-btn {
+  font-family: var(--font-arcade);
+  font-size: clamp(0.75rem, 2.2vw, 0.92rem);
+  line-height: 1.4;
+  letter-spacing: 0.03em;
+  color: #ffffff;
+  background: var(--pink);
+  border: none;
+  padding: 0.9rem 1.4rem;
+  cursor: pointer;
+  position: relative;
+  text-shadow: 2px 2px 0 var(--border-dark);
+  box-shadow:
+    inset 0 4px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -4px 0 var(--pink-dark),
+    0 -4px 0 var(--border-dark),
+    0 4px 0 var(--border-dark),
+    -4px 0 0 var(--border-dark),
+    4px 0 0 var(--border-dark),
+    0 8px 0 rgba(7, 5, 20, 0.65);
+  transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease;
+}
+
+.pixel-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-2px);
+}
+
+.pixel-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 4px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -2px 0 var(--pink-dark),
+    0 -4px 0 var(--border-dark),
+    0 4px 0 var(--border-dark),
+    -4px 0 0 var(--border-dark),
+    4px 0 0 var(--border-dark),
+    0 3px 0 rgba(7, 5, 20, 0.65);
+}
+
+.pixel-btn:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 6px;
+}
+
+.pixel-btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.pixel-btn--cta {
+  padding: 1rem 1.75rem;
+  animation: ctaFloat 2.8s ease-in-out infinite;
+}
+
+.pixel-btn--yes {
+  background: #22c58b;
+  box-shadow:
+    inset 0 4px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -4px 0 #137a55,
+    0 -4px 0 var(--border-dark),
+    0 4px 0 var(--border-dark),
+    -4px 0 0 var(--border-dark),
+    4px 0 0 var(--border-dark),
+    0 7px 0 rgba(7, 5, 20, 0.65);
+}
+
+.pixel-btn--no {
+  background: #4b446e;
+  box-shadow:
+    inset 0 4px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -4px 0 #2d2847,
+    0 -4px 0 var(--border-dark),
+    0 4px 0 var(--border-dark),
+    -4px 0 0 var(--border-dark),
+    4px 0 0 var(--border-dark),
+    0 7px 0 rgba(7, 5, 20, 0.65);
+}
+
+.pixel-btn--confirm {
+  width: 100%;
+  background: var(--pink);
+  padding: 1rem 1.25rem;
+}
+
+/* Backdrop & modal retro */
+.pixel-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(9, 6, 24, 0.72);
+  backdrop-filter: blur(2px);
+}
+
+.pixel-dialog {
+  position: relative;
+  width: min(100%, 34rem);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  background: var(--panel-bg);
+  color: var(--text-main);
+  box-shadow:
+    inset 0 0 0 4px var(--border-light),
+    0 -4px 0 var(--border-dark),
+    0 4px 0 var(--border-dark),
+    -4px 0 0 var(--border-dark),
+    4px 0 0 var(--border-dark),
+    0 14px 36px rgba(0, 0, 0, 0.65);
+  animation: modalPop 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.pixel-dialog--alert {
+  width: min(100%, 31rem);
+  z-index: 2;
+}
+
+.pixel-dialog__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0.85rem;
+  background: linear-gradient(90deg, #33246b, #5e2768);
+  border-bottom: 4px solid var(--border-dark);
+}
+
+.pixel-dialog__tag {
+  font-family: var(--font-arcade);
+  font-size: 0.62rem;
+  letter-spacing: 0.05em;
+  color: var(--gold);
+}
+
+.pixel-close-btn {
+  font-family: var(--font-arcade);
+  font-size: 0.68rem;
+  color: #ffffff;
+  background: #d92b5a;
+  border: 2px solid var(--border-dark);
+  width: 1.85rem;
+  height: 1.85rem;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.pixel-close-btn:hover {
+  filter: brightness(1.12);
+}
+
+.pixel-dialog__body {
+  padding: 1.45rem 1.35rem 1.55rem;
+}
+
+.pixel-dialog__body--ask,
+.pixel-dialog__body--alert {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.15rem;
+}
+
+.pixel-heart-badge {
+  font-size: 2rem;
+  line-height: 1;
+  color: var(--pink);
+  text-shadow: 3px 3px 0 var(--border-dark);
+}
+
+.pixel-heart-badge--pulse {
+  font-size: 2.5rem;
+  animation: heartBeat 1.2s ease-in-out infinite;
+}
+
+.pixel-question {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: clamp(1.35rem, 4vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.25;
+  color: #ffffff;
+}
+
+.pixel-reaction {
+  margin: 0;
+  padding: 0.65rem 0.9rem;
+  width: 100%;
+  background: var(--panel-surface);
+  border: 3px solid var(--cyan);
+  color: var(--cyan);
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+
+.ask-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.15rem;
+  justify-content: center;
+  align-items: center;
+  margin-top: 0.35rem;
+  padding-bottom: 0.25rem;
+}
+
+/* Formulario */
+.pixel-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem;
+}
+
+.pixel-form__title {
+  margin: 0;
+  font-family: var(--font-arcade);
+  font-size: clamp(0.85rem, 2.5vw, 1.02rem);
+  line-height: 1.5;
+  color: var(--gold);
+  text-align: center;
+}
+
+.pixel-form__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.pixel-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.pixel-field--reveal {
+  animation: fadeSlideIn 0.2s ease-out;
+}
+
+.pixel-field__label {
+  font-family: var(--font-arcade);
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  color: var(--cyan);
+  text-transform: uppercase;
+}
+
+.pixel-input {
+  width: 100%;
+  font-family: var(--font-pixel);
+  font-size: 1.05rem;
+  color: #ffffff;
+  background: #100c26;
+  border: 3px solid var(--border-light);
+  padding: 0.62rem 0.7rem;
+  color-scheme: dark;
+  outline: none;
+}
+
+.pixel-input:focus {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 2px rgba(77, 238, 234, 0.25);
+}
+
+.pixel-textarea {
+  resize: vertical;
+  min-height: 4.8rem;
+}
+
+.pixel-fieldset {
+  border: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.plan-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.plan-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.72rem 0.85rem;
+  background: var(--panel-surface);
+  border: 3px solid #3f357a;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease, transform 0.12s ease;
+}
+
+.plan-card:hover {
+  border-color: var(--cyan);
+}
+
+.plan-card--selected {
+  background: #31236b;
+  border-color: var(--pink);
+  box-shadow: inset 0 0 0 1px rgba(255, 77, 141, 0.45);
+}
+
+.plan-card__radio {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.plan-card__check {
+  font-family: var(--font-arcade);
+  font-size: 0.7rem;
+  color: var(--gold);
+  margin-top: 0.22rem;
+  flex-shrink: 0;
+}
+
+.plan-card__text {
+  font-size: 1.08rem;
+  line-height: 1.25;
+  color: var(--text-main);
+}
+
+.pixel-error {
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  background: rgba(255, 56, 92, 0.18);
+  border: 2px solid #ff5478;
+  color: #ffb3c4;
+  font-size: 1rem;
+}
+
+.pixel-form__footer {
+  margin-top: 0.25rem;
+}
+
+/* Alerta final */
+.pixel-alert-title {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: clamp(1.45rem, 4.5vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.22;
+  color: #ffffff;
+  text-shadow: 2px 2px 0 var(--border-dark);
+}
+
+.pixel-ticket {
+  width: 100%;
+  background: #100c26;
+  border: 3px dashed var(--border-light);
+  padding: 0.85rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  text-align: left;
+}
+
+.pixel-ticket__row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.pixel-ticket__label {
+  font-family: var(--font-arcade);
+  font-size: 0.58rem;
+  color: var(--cyan);
+  text-transform: uppercase;
+}
+
+.pixel-ticket__value {
+  font-size: 1.05rem;
+  color: var(--text-main);
+  word-break: break-word;
+}
+
+/* Confeti pixelado */
+.pixel-confetti-layer {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.pixel-confetti-piece {
+  position: absolute;
+  top: -2rem;
+  font-size: 1.4rem;
+  animation: confettiFall linear infinite;
+}
+
+@keyframes ctaFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes modalPop {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes heartBeat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.16);
+  }
+}
+
+@keyframes confettiFall {
+  0% {
+    transform: translateY(-2rem) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(105dvh) rotate(180deg);
+    opacity: 0.25;
+  }
+}
+
+@media (max-width: 540px) {
+  .pixel-form__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pixel-dialog__body {
+    padding: 1.15rem 1rem 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pixel-btn--cta,
+  .pixel-heart-badge--pulse,
+  .pixel-confetti-piece,
+  .pixel-dialog,
+  .pixel-field--reveal {
+    animation: none;
+  }
+}
